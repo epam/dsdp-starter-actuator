@@ -17,17 +17,15 @@
 package com.epam.digital.data.platform.starter.actuator.readinessprobe.config;
 
 import com.epam.digital.data.platform.starter.actuator.readinessprobe.UrlAvailabilityChecker;
-import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.web.client.RestClient;
 
 @Configuration
 public class WebServicesConfig {
 
   @Bean
-  public UrlAvailabilityChecker urlAvailabilityChecker(ActuatorResponseErrorHandler errorHandler) {
-    // Building custom restTemplate inside to avoid duplicate bean types
-    var restTemplate = new RestTemplateBuilder().errorHandler(errorHandler).build();
-    return new UrlAvailabilityChecker(restTemplate);
+  public UrlAvailabilityChecker urlAvailabilityChecker() {
+    return new UrlAvailabilityChecker(RestClient.create());
   }
 }

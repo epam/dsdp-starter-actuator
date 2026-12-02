@@ -1,5 +1,5 @@
 /*
- * Copyright 2021 EPAM Systems.
+ * Copyright 2026 EPAM Systems.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,15 +16,20 @@
 
 package com.epam.digital.data.platform.starter.actuator.readinessprobe.config;
 
-import org.springframework.http.client.ClientHttpResponse;
-import org.springframework.stereotype.Component;
-import org.springframework.web.client.DefaultResponseErrorHandler;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.context.annotation.Configuration;
 
-@Component
-public class ActuatorResponseErrorHandler extends DefaultResponseErrorHandler {
+@Configuration
+@ConfigurationProperties(prefix = "management.health.schema-registry")
+public class KafkaSchemaRegistryReadinessConfig {
 
-  @Override
-  public boolean hasError(ClientHttpResponse response) {
-    return false;
+  private String url;
+
+  public String getUrl() {
+    return url;
+  }
+
+  public void setUrl(String url) {
+    this.url = url;
   }
 }

@@ -34,10 +34,12 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 
 import static com.epam.digital.data.platform.starter.actuator.readinessprobe.KafkaConstants.KAFKA_HEALTH_TOPIC;
 import static org.apache.kafka.common.config.TopicConfig.RETENTION_MS_CONFIG;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -121,7 +123,7 @@ class KafkaHealthCheckTopicCreatorTest {
     when(adminClient.createTopics(anyCollection())).thenReturn(createTopicsResult);
     when(createTopicsResult.values())
         .thenReturn(Collections.singletonMap(KAFKA_HEALTH_TOPIC, createTopicsFuture));
-    when(createTopicsFuture.get(anyLong(), any(TimeUnit.class))).thenThrow(new RuntimeException());
+    when(createTopicsFuture.get(anyLong(), any(TimeUnit.class))).thenThrow(ExecutionException.class);
 
     assertThrows(CreateKafkaTopicException.class, () -> instance.createKafkaTopic());
   }
@@ -133,9 +135,9 @@ class KafkaHealthCheckTopicCreatorTest {
             .thenReturn(Collections.singletonMap(KAFKA_HEALTH_TOPIC, createTopicsFuture));
     when(adminClient.createTopics(anyCollection())).thenReturn(createTopicsResult);
     when(createTopicsFuture.get(anyLong(), any(TimeUnit.class)))
-            .thenThrow(new RuntimeException(new TopicExistsException("")));
+            .thenThrow(new ExecutionException(new TopicExistsException("")));
 
-    instance.createKafkaTopic();
+    assertDoesNotThrow(()-> instance.createKafkaTopic());
   }
 
   private void customizeAdminClientMock(Set<String> topics) throws Exception {

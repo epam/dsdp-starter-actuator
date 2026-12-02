@@ -16,26 +16,29 @@
 
 package com.epam.digital.data.platform.starter.actuator.readinessprobe;
 
+import jakarta.annotation.PostConstruct;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.kafka.clients.admin.AdminClient;
+import org.apache.kafka.clients.admin.NewTopic;
+import org.apache.kafka.common.KafkaFuture;
+import org.apache.kafka.common.errors.TopicExistsException;
+
+import java.util.Collection;
+import java.util.Collections;
+import java.util.Map;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.function.Supplier;
+
 import static com.epam.digital.data.platform.starter.actuator.readinessprobe.KafkaConstants.KAFKA_HEALTH_TOPIC;
 import static com.epam.digital.data.platform.starter.actuator.readinessprobe.KafkaConstants.RETENTION_MS;
 import static com.epam.digital.data.platform.starter.actuator.readinessprobe.KafkaConstants.TOPIC_CREATION_TIMEOUT;
 import static org.apache.kafka.common.config.TopicConfig.RETENTION_MS_CONFIG;
 
-import java.util.Collection;
-import java.util.Collections;
-import java.util.Map;
-import java.util.concurrent.TimeUnit;
-import java.util.function.Supplier;
-
-import jakarta.annotation.PostConstruct;
-import org.apache.kafka.clients.admin.AdminClient;
-import org.apache.kafka.clients.admin.NewTopic;
-import org.apache.kafka.common.KafkaFuture;
-import org.apache.kafka.common.errors.TopicExistsException;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-
+@Slf4j
+@RequiredArgsConstructor
 public class KafkaHealthCheckTopicCreator {
 
   private static final int NUM_PARTITIONS = 1;
@@ -43,13 +46,7 @@ public class KafkaHealthCheckTopicCreator {
   private static final String EXCEPTION_MESSAGE = "Failed to retrieve existing kafka topics";
   private static final String EXCEPTION_FAILED_TO_CREATE = "Failed to create topic %s in %d sec";
 
-  private final Logger log = LoggerFactory.getLogger(KafkaHealthCheckTopicCreator.class);
-
   private final Supplier<AdminClient> adminClientFactory;
-
-  public KafkaHealthCheckTopicCreator(Supplier<AdminClient> adminClientFactory) {
-    this.adminClientFactory = adminClientFactory;
-  }
 
   @PostConstruct
   public void createKafkaTopic() {
@@ -69,7 +66,7 @@ public class KafkaHealthCheckTopicCreator {
     } catch (InterruptedException ie) {
       Thread.currentThread().interrupt();
       throw new CreateKafkaTopicException(EXCEPTION_MESSAGE, ie);
-    } catch (Exception e) {
+    } catch (ExecutionException | TimeoutException e) {
       throw new CreateKafkaTopicException(EXCEPTION_MESSAGE, e);
     }
   }
@@ -87,7 +84,7 @@ public class KafkaHealthCheckTopicCreator {
       throw new CreateKafkaTopicException(
           String.format(EXCEPTION_FAILED_TO_CREATE, topicName, TOPIC_CREATION_TIMEOUT),
           ie);
-    } catch (Exception e) {
+    } catch (ExecutionException | TimeoutException e) {
       if (e.getCause() instanceof TopicExistsException) {
         log.warn("Topic {} was in missing topics list, but now exists", topicName);
       } else {

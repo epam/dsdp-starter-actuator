@@ -16,28 +16,27 @@
 
 package com.epam.digital.data.platform.starter.actuator.readinessprobe;
 
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.NullMarked;
+import org.springframework.boot.health.contributor.Health;
+import org.springframework.boot.health.contributor.HealthIndicator;
+import org.springframework.kafka.core.KafkaTemplate;
+
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+
 import static com.epam.digital.data.platform.starter.actuator.readinessprobe.KafkaConstants.KAFKA_HEALTH_TOPIC;
 import static com.epam.digital.data.platform.starter.actuator.readinessprobe.KafkaConstants.RESPONSE_TIMEOUT;
 
-import java.util.concurrent.TimeUnit;
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.boot.actuate.health.Health;
-import org.springframework.boot.actuate.health.HealthIndicator;
-import org.springframework.kafka.core.KafkaTemplate;
-
+@Slf4j
+@NullMarked
+@RequiredArgsConstructor
 public class KafkaHealthIndicator implements HealthIndicator {
-
-  private final Logger log = LoggerFactory.getLogger(KafkaHealthIndicator.class);
-
-  private final KafkaTemplate<String, String> kafkaTemplate;
-
   private static final String KAFKA_HEALTH_MESSAGE = "Check";
 
-  public KafkaHealthIndicator(KafkaTemplate<String, String> kafkaTemplate) {
-    this.kafkaTemplate = kafkaTemplate;
-  }
+  private final KafkaTemplate<String, String> kafkaTemplate;
 
   @Override
   public Health health() {
@@ -47,7 +46,7 @@ public class KafkaHealthIndicator implements HealthIndicator {
     } catch (InterruptedException ie) {
       Thread.currentThread().interrupt();
       return failedHealth(ie);
-    } catch (Exception e) {
+    } catch (ExecutionException | TimeoutException e) {
       return failedHealth(e);
     }
     return Health.up().build();

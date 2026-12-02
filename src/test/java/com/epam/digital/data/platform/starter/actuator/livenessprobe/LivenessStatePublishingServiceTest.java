@@ -19,6 +19,7 @@ package com.epam.digital.data.platform.starter.actuator.livenessprobe;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.boot.availability.AvailabilityChangeEvent;
@@ -30,6 +31,7 @@ import static org.mockito.Mockito.verify;
 @ExtendWith(MockitoExtension.class)
 class LivenessStatePublishingServiceTest {
 
+  @InjectMocks
   private LivenessStatePublishingService livenessStatePublishingService;
 
   @Mock
@@ -37,8 +39,6 @@ class LivenessStatePublishingServiceTest {
 
   @Test
   void expectCorrectStateEventIsPublishedOnStart() {
-    livenessStatePublishingService = new LivenessStatePublishingService(applicationEventPublisher);
-
     livenessStatePublishingService.initLivenessStateOnStartup();
 
     ArgumentCaptor<AvailabilityChangeEvent<LivenessResponseBasedState>> eventCaptor =

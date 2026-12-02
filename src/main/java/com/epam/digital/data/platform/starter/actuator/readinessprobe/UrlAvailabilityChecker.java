@@ -16,23 +16,20 @@
 
 package com.epam.digital.data.platform.starter.actuator.readinessprobe;
 
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.RestClient;
+
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpMethod;
-import org.springframework.web.client.ResourceAccessException;
-import org.springframework.web.client.RestTemplate;
-
+@Slf4j
+@RequiredArgsConstructor
 public class UrlAvailabilityChecker {
 
-  private static final Logger LOG = LoggerFactory.getLogger(UrlAvailabilityChecker.class);
-  private final RestTemplate restTemplate;
-
-  public UrlAvailabilityChecker(RestTemplate restTemplate) {
-    this.restTemplate = restTemplate;
-  }
+  private final RestClient restClient;
 
   public Set<String> getDownServices(Set<String> services) {
     return services.stream()
@@ -42,10 +39,14 @@ public class UrlAvailabilityChecker {
 
   private boolean isNotHealthy(String url) {
     try {
-      return restTemplate.exchange(url, HttpMethod.GET, null, String.class)
-          .getStatusCode().isError();
+      var response = restClient.get()
+          .uri(url)
+          .retrieve()
+          .onStatus(HttpStatusCode::isError, (req, res) -> {})
+          .toBodilessEntity();
+      return response.getStatusCode().isError();
     } catch (ResourceAccessException ex) {
-      LOG.trace("Resource unavailable", ex);
+      log.trace("Resource unavailable", ex);
       return true;
     }
   }

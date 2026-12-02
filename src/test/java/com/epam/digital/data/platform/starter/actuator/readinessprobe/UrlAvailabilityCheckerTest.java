@@ -16,44 +16,60 @@
 
 package com.epam.digital.data.platform.starter.actuator.readinessprobe;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.when;
-
-import java.io.IOException;
-import java.util.Set;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.client.ResourceAccessException;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
+
+import java.io.IOException;
+import java.util.Set;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 
 @ExtendWith(MockitoExtension.class)
 class UrlAvailabilityCheckerTest {
 
   @Mock
-  private RestTemplate restTemplate;
+  private RestClient restClient;
   @InjectMocks
   private UrlAvailabilityChecker urlAvailabilityChecker;
 
+  @Mock
+  private RestClient.ResponseSpec responseSpec;
+
+  @BeforeEach
+  void setUp() {
+    var get = Mockito.mock(RestClient.RequestHeadersUriSpec.class);
+    doReturn(get).when(restClient).get();
+
+    doReturn(get).when(get).uri("stub");
+
+    doReturn(responseSpec).when(get).retrieve();
+    doReturn(responseSpec).when(responseSpec).onStatus(any(), any());
+  }
+
   @Test
   void shouldReturnNoServicesIfAllRequestsSuccessful() {
-    when(restTemplate.exchange("stub", HttpMethod.GET, null, String.class))
-        .thenReturn(successfulResponse());
+    doReturn(successfulResponse()).when(responseSpec).toBodilessEntity();
 
     var result = urlAvailabilityChecker.getDownServices(Set.of("stub"));
 
-    assertThat(result.size()).isZero();
+    assertThat(result).isEmpty();
   }
 
   @Test
   void shouldReturnServicesHostnameIfRequestUnsuccessful() {
-    when(restTemplate.exchange("stub", HttpMethod.GET, null, String.class))
-        .thenReturn(unsuccessfulResponse());
+    doReturn(unsuccessfulResponse()).when(responseSpec).toBodilessEntity();
 
     var result = urlAvailabilityChecker.getDownServices(Set.of("stub"));
 
@@ -63,8 +79,7 @@ class UrlAvailabilityCheckerTest {
 
   @Test
   void shouldReturnServicesHostnameIfRequestUnsuccessfulIoException() {
-    when(restTemplate.exchange("stub", HttpMethod.GET, null, String.class))
-        .thenThrow(new ResourceAccessException("", new IOException()));
+    doThrow(new ResourceAccessException("", new IOException())).when(responseSpec).toBodilessEntity();
 
     var result = urlAvailabilityChecker.getDownServices(Set.of("stub"));
 

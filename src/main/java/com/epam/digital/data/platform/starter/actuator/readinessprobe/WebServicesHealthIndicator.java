@@ -19,16 +19,17 @@ package com.epam.digital.data.platform.starter.actuator.readinessprobe;
 import java.util.Set;
 
 import com.epam.digital.data.platform.starter.actuator.readinessprobe.config.ReadinessServicesConfig;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.boot.actuate.health.Health;
-import org.springframework.boot.actuate.health.HealthIndicator;
+import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.NullMarked;
+import org.springframework.boot.health.contributor.Health;
+import org.springframework.boot.health.contributor.HealthIndicator;
 import org.springframework.stereotype.Component;
 
+@Slf4j
 @Component
+@NullMarked
 public class WebServicesHealthIndicator implements HealthIndicator {
 
-  private final Logger log = LoggerFactory.getLogger(WebServicesHealthIndicator.class);
   private final UrlAvailabilityChecker urlAvailabilityChecker;
   private final Set<String> services;
 

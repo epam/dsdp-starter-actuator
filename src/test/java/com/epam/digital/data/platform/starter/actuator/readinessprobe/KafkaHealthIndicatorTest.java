@@ -21,10 +21,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.boot.actuate.health.Status;
+import org.springframework.boot.health.contributor.Health;
+import org.springframework.boot.health.contributor.Status;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.support.SendResult;
-import org.springframework.util.concurrent.SettableListenableFuture;
+
+import java.util.concurrent.CompletableFuture;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -37,27 +39,27 @@ class KafkaHealthIndicatorTest {
   private KafkaTemplate<String, String> kafkaTemplate;
 
   private KafkaHealthIndicator kafkaHealthIndicator;
-  private SettableListenableFuture<SendResult<String, String>> future;
+  private CompletableFuture<SendResult<String, String>> future;
 
   @BeforeEach
   void setUp() {
     kafkaHealthIndicator = new KafkaHealthIndicator(kafkaTemplate);
-    future = new SettableListenableFuture<>();
-    future.set(new SendResult<>(null, null));
   }
 
   @Test
   void shouldReturnUpStatusWhenKafkaMessageSentAndGotBack() {
-    when(kafkaTemplate.send(any(), any())).thenReturn(future.completable());
+    future = CompletableFuture.completedFuture(new SendResult<>(null, null));
+    when(kafkaTemplate.send(any(), any())).thenReturn(future);
 
-    var health = kafkaHealthIndicator.health();
+    Health health = kafkaHealthIndicator.health();
 
     assertThat(health.getStatus()).isEqualTo(Status.UP);
   }
 
   @Test
   void shouldReturnDownStatusWhenKafkaResultedInException() {
-    when(kafkaTemplate.send(any(), any())).thenThrow(new RuntimeException());
+    future = CompletableFuture.failedFuture(new RuntimeException());
+    when(kafkaTemplate.send(any(), any())).thenReturn(future);
 
     var health = kafkaHealthIndicator.health();
 
